@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hype Radar YZVKZV - Topik Lagi Hype Hari Ini</title>
+<meta name="description" content="Analisis konten dan topik yang lagi hype hari ini dari Google Trends, YouTube, dan media resmi Indonesia.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1026;color:#f2f2f2;padding:16px;max-width:760px;margin:0 auto}
+  header{text-align:center;padding:18px 0 8px}
+  .logo{font-size:34px;font-weight:800;letter-spacing:3px;color:#e8c15a}
+  h1{font-size:19px;margin-top:4px}
+  .sub{color:#9aa3c7;font-size:13px;margin-top:4px}
+  .bar{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+  button{background:#e8c15a;color:#0b1026;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+  .filter{background:#1a2145;color:#f2f2f2}
+  .filter.active{background:#e8c15a;color:#0b1026}
+  .card{background:#141b3d;border:1px solid #26306b;border-radius:14px;padding:14px;margin-bottom:10px}
+  .rank{color:#e8c15a;font-weight:800}
+  .title{font-size:16px;font-weight:650;line-height:1.35;margin:4px 0}
+  .meta{color:#9aa3c7;font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+  .score{background:#e8c15a;color:#0b1026;border-radius:999px;padding:1px 9px;font-weight:800}
+  .actions{margin-top:10px;display:flex;gap:8px}
+  .actions button{padding:7px 12px;font-size:13px}
+  .ghost{background:#1a2145;color:#f2f2f2}
+  a{color:#8fb7ff;text-decoration:none}
+  #status{color:#9aa3c7;font-size:13px;margin-bottom:10px}
+  footer{text-align:center;color:#5f6890;font-size:12px;padding:18px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">YZVKZV</div>
+  <h1>Hype Radar</h1>
+  <p class="sub">Topik lagi hype hari ini, dari sumber resmi: Google Trends, YouTube, Antara, CNN Indonesia.</p>
+</header>
+<div class="bar">
+  <button onclick="load()">Muat Ulang</button>
+  <button class="filter active" data-f="all" onclick="setFilter(this)">Semua</button>
+  <button class="filter" data-f="trends" onclick="setFilter(this)">Trends</button>
+  <button class="filter" data-f="youtube" onclick="setFilter(this)">YouTube</button>
+  <button class="filter" data-f="news" onclick="setFilter(this)">Berita</button>
+</div>
+<p id="status">Memuat data...</p>
+<div id="list"></div>
+<footer>Hype Radar YZVKZV - Never Surrender</footer>
+<script>
+let items=[], filter='all';
+async function load(){
+  document.getElementById('status').textContent='Memuat data terbaru...';
+  try{
+    const r=await fetch('/api/hype'); const j=await r.json();
+    items=j.items||[];
+    const t=new Date(j.updatedAt).toLocaleString('id-ID');
+    document.getElementById('status').textContent=items.length+' topik, diperbarui '+t+(j.youtubeEnabled?'':' (YouTube belum aktif: isi YOUTUBE_API_KEY)');
+    render();
+  }catch(e){ document.getElementById('status').textContent='Gagal memuat. Coba lagi.'; }
+}
+function setFilter(el){
+  document.querySelectorAll('.filter').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); filter=el.dataset.f; render();
+}
+function render(){
+  const list=document.getElementById('list'); list.innerHTML='';
+  items.filter(i=>filter==='all'||i.type===filter).forEach((i,idx)=>{
+    const d=document.createElement('div'); d.className='card';
+    d.innerHTML='<span class="rank">#'+(idx+1)+'</span> <span class="score">Skor '+i.score+'</span>'+
+      '<div class="title"></div><div class="meta"><span>'+i.source+'</span>'+(i.traffic?'<span>'+i.traffic+'</span>':'')+'</div>'+
+      '<div class="actions"><button onclick="copyTopic(this)">Jadikan Video</button>'+
+      (i.link?'<button class="ghost" onclick="window.open(\''+i.link+'\',\'_blank\')">Sumber</button>':'')+'</div>';
+    d.querySelector('.title').textContent=i.title;
+    d.querySelector('button').dataset.topic=i.title;
+    list.appendChild(d);
+  });
+  if(!list.children.length) list.innerHTML='<p class="sub">Tidak ada data untuk filter ini.</p>';
+}
+async function copyTopic(btn){
+  const text='Buatkan video analisis 1 menit tentang: '+btn.dataset.topic;
+  try{ await navigator.clipboard.writeText(text); btn.textContent='Tersalin, kirim ke Muse'; }
+  catch(e){ prompt('Salin teks ini:', text); }
+}
+load();
+</script>
+</body>
+</html>
